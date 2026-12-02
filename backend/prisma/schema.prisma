@@ -1,50 +1,63 @@
-datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
-model Game {
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model game {
   id          String  @id
   title       String
   description String
-  scores      Score[]
+  score       score[]
 }
 
-model User {
-  id           String            @id @default(uuid())
-  email        String            @unique
-  scores       Score[]
-  achievements UserAchievement[]
-  createdAt    DateTime          @default(now())
-}
-
-model Score {
-  id        String   @id @default(uuid())
+model score {
+  id        String   @id
   value     Int
   gameId    String
   userId    String
-  game      Game     @relation(fields: [gameId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
   createdAt DateTime @default(now())
+  game      game     @relation(fields: [gameId], references: [id], map: "Score_gameId_fkey")
+  user      user     @relation(fields: [userId], references: [id], map: "Score_userId_fkey")
 
-  @@index([gameId])
-  @@index([userId])
+  @@index([gameId], map: "Score_gameId_idx")
+  @@index([userId], map: "Score_userId_idx")
 }
 
-// Qué usuario desbloqueó qué logro y cuándo. Las definiciones de los logros
-// (título, descripción, regla) viven en código (src/achievements/), no acá
-// — esta tabla solo guarda el hecho de que se desbloqueó.
-model UserAchievement {
-  id          String   @id @default(uuid())
+model user {
+  id              String            @id
+  email           String            @unique(map: "User_email_key")
+  createdAt       DateTime          @default(now())
+  tipoDocumentoId Int?
+  score           score[]
+  tipo_documento  tipo_documento?   @relation(fields: [tipoDocumentoId], references: [id])
+  userachievement userachievement[]
+
+  @@index([tipoDocumentoId], map: "user_tipoDocumentoId_fkey")
+}
+
+model tipo_documento {
+  id     Int     @id @default(autoincrement())
+  nombre String  @unique
+  sigla  String? @db.VarChar(10)
+  user   user[]
+}
+
+model userachievement {
+  id          String   @id
   userId      String
   achievement String
   unlockedAt  DateTime @default(now())
-  user        User     @relation(fields: [userId], references: [id])
+  user        user     @relation(fields: [userId], references: [id], map: "UserAchievement_userId_fkey")
 
-  @@unique([userId, achievement])
-  @@index([userId])
+  @@unique([userId, achievement], map: "UserAchievement_userId_achievement_key")
+  @@index([userId], map: "UserAchievement_userId_idx")
+}
+
+model pais {
+  id     Int    @id @default(autoincrement())
+  nombre String @unique(map: "nombre") @db.VarChar(100)
 }
